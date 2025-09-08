@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traditional Medicine EMR Integration Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: "Healing Greens and Neutrals" -->
+    <!-- Application Structure Plan: The application is structured as a single-page, top-to-bottom narrative that guides the user from the high-level concept to a hands-on interactive demonstration. The flow is: 1) Introduction: State the problem and solution. 2) System Architecture: Visually explain how the components interact using a simple, clear HTML/CSS diagram. 3) Interactive Demo: The core of the app, allowing users to simulate the clinician's workflow of searching for a traditional diagnosis and seeing the automatic mapping. 4) FHIR Resource Output: Show the technical result of the demo as a FHIR JSON object, making the data interoperability concept tangible. 5) Key Benefits: Summarize the value proposition. This structure was chosen to be educational and intuitive, transforming a technical specification into an understandable and engaging experience, prioritizing clarity and user journey over a complex dashboard. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: System Architecture -> Goal: Organize/Inform -> Viz/Presentation: HTML/CSS Flexbox diagram -> Interaction: None -> Justification: Provides a clear, static visual model of the data flow without requiring complex graphics libraries, making it universally renderable and easy to understand.
+        - Report Info: Clinician Workflow -> Goal: Demonstrate/Interact -> Viz/Presentation: Interactive search input and dynamic text blocks -> Interaction: User types to search, clicks to select -> Justification: Simulates the real-world use case, providing immediate feedback and making the mapping process tangible and easy to grasp.
+        - Report Info: FHIR Data Structure -> Goal: Inform/Validate -> Viz/Presentation: Formatted code block (HTML `<pre><code>`) -> Interaction: Dynamically updated based on demo selection -> Justification: Shows the concrete, standardized data output that enables interoperability, directly connecting the user's action to the technical result.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFDFB; /* Warm off-white */
+            color: #3C4043; /* Dark gray for text */
+        }
+        .nav-active {
+            color: #134E4A; /* Dark teal */
+            font-weight: 600;
+            border-bottom: 2px solid #134E4A;
+        }
+        .nav-inactive {
+            color: #5F6368; /* Medium gray */
+        }
+        .card {
+            background-color: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background-color: #14B8A6; /* Teal */
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover {
+            background-color: #0D9488; /* Darker Teal */
+        }
+        .code-block {
+            background-color: #282c34;
+            color: #abb2bf;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.875rem;
+            line-height: 1.5;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-40 border-b border-gray-200">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-2xl font-bold text-teal-800">🌿 MedBridge</span>
+                </div>
+                <nav class="hidden md:flex space-x-8">
+                    <a href="#architecture" class="nav-inactive hover:nav-active py-2">Architecture</a>
+                    <a href="#demo" class="nav-inactive hover:nav-active py-2">Interactive Demo</a>
+                    <a href="#benefits" class="nav-inactive hover:nav-active py-2">Benefits</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-16">
+
+        <section id="intro" class="text-center mb-16 md:mb-24">
+            <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-teal-900 mb-4">Integrating Traditional & Modern Medicine</h1>
+            <p class="max-w-3xl mx-auto text-lg text-gray-600">
+                This prototype demonstrates a FHIR-compliant API integration that bridges India’s NAMASTE terminologies (Ayurveda, Siddha, Unani) with the global WHO ICD-11 standard. Explore how clinicians can perform dual-coding for enhanced interoperability, analytics, and care.
+            </p>
+        </section>
+
+        <section id="architecture" class="mb-16 md:mb-24">
+            <h2 class="text-3xl font-bold text-center text-teal-900 mb-4">System Architecture</h2>
+            <p class="max-w-2xl mx-auto text-center text-gray-600 mb-12">The system uses a microservices architecture to ensure scalability and maintainability. The EMR front-end communicates with a dedicated mapping service via an API, which in turn queries a terminology database to find the correct mappings.</p>
+            
+            <div class="w-full max-w-4xl mx-auto p-8 card">
+                <div class="flex flex-col md:flex-row items-center justify-between space-y-8 md:space-y-0 md:space-x-4">
+                    <div class="text-center w-full md:w-1/4">
+                        <div class="p-4 bg-teal-50 border border-teal-200 rounded-lg">
+                            <span class="text-4xl">💻</span>
+                            <h3 class="font-semibold mt-2">EMR UI</h3>
+                            <p class="text-sm text-gray-600">Clinician's Interface</p>
+                        </div>
+                    </div>
+                    
+                    <div class="font-mono text-teal-600 flex items-center">
+                        <span class="hidden md:inline">➔</span>
+                        <span class="md:hidden">⬇</span>
+                        <span class="text-xs mx-2">API Request</span>
+                        <span class="hidden md:inline">➔</span>
+                    </div>
+
+                    <div class="text-center w-full md:w-1/2 flex flex-col items-center">
+                         <div class="p-4 bg-indigo-50 border border-indigo-200 rounded-lg w-full">
+                            <span class="text-4xl">⚙️</span>
+                            <h3 class="font-semibold mt-2">API & Mapping Service</h3>
+                            <p class="text-sm text-gray-600">Handles terminology mapping</p>
+                        </div>
+                        <div class="font-mono text-indigo-600 mt-4 flex items-center">
+                           <span>⬇</span>
+                           <span class="text-xs mx-2">DB Query</span>
+                           <span>⬇</span>
+                        </div>
+                         <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg mt-4 w-full">
+                            <span class="text-4xl">🗃️</span>
+                            <h3 class="font-semibold mt-2">Terminology Database</h3>
+                            <p class="text-sm text-gray-600">Stores NAMASTE to ICD-11 maps</p>
+                        </div>
+                    </div>
+
+                     <div class="font-mono text-teal-600 flex items-center">
+                        <span class="hidden md:inline">➔</span>
+                        <span class="md:hidden">⬇</span>
+                        <span class="text-xs mx-2">FHIR Response</span>
+                        <span class="hidden md:inline">➔</span>
+                    </div>
+
+                    <div class="text-center w-full md:w-1/4">
+                        <div class="p-4 bg-teal-50 border border-teal-200 rounded-lg">
+                            <span class="text-4xl">📄</span>
+                            <h3 class="font-semibold mt-2">FHIR Resource</h3>
+                            <p class="text-sm text-gray-600">Dual-Coded Condition</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <section id="demo" class="mb-16 md:mb-24">
+            <h2 class="text-3xl font-bold text-center text-teal-900 mb-4">Interactive Workflow Demo</h2>
+            <p class="max-w-2xl mx-auto text-center text-gray-600 mb-12">Simulate a clinician's workflow. Start typing a traditional diagnosis and select a system. The corresponding NAMASTE and mapped ICD-11 codes will appear automatically, and the FHIR resource will be generated below.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto">
+                <div class="card p-6 md:p-8">
+                    <h3 class="text-xl font-semibold mb-4">1. Record Diagnosis</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="system-select" class="block text-sm font-medium text-gray-700">Traditional Medicine System</label>
+                            <select id="system-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-teal-500 focus:border-teal-500 sm:text-sm rounded-md">
+                                <option value="All">All Systems</option>
+                                <option value="Ayurveda">Ayurveda</option>
+                                <option value="Siddha">Siddha</option>
+                                <option value="Unani">Unani</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="diagnosis-search" class="block text-sm font-medium text-gray-700">Search Traditional Diagnosis</label>
+                            <div class="mt-1 relative">
+                                <input type="text" id="diagnosis-search" class="w-full p-2 border border-gray-300 rounded-md focus:ring-teal-500 focus:border-teal-500" placeholder="e.g., Kshaya, Nazla Harra...">
+                                <div id="search-results" class="absolute z-10 w-full bg-white border border-gray-300 mt-1 rounded-md shadow-lg hidden max-h-60 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card p-6 md:p-8">
+                    <h3 class="text-xl font-semibold mb-4">2. View Mapped Codes</h3>
+                    <div id="mapping-output" class="space-y-4 text-gray-500 italic">
+                        Select a diagnosis to see results...
+                    </div>
+                </div>
+            </div>
+
+            <div id="fhir-output-section" class="mt-8 max-w-6xl mx-auto hidden">
+                <h3 class="text-xl font-semibold mb-4 text-center md:text-left">3. Generated FHIR Resource</h3>
+                <div class="card p-4">
+                    <div class="code-block">
+                        <pre><code id="fhir-json-output"></code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="benefits" class="mb-16 md:mb-24">
+            <h2 class="text-3xl font-bold text-center text-teal-900 mb-12">Key Benefits</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <div class="card p-6 text-center">
+                    <div class="text-4xl mb-4">🌐</div>
+                    <h3 class="text-xl font-semibold mb-2">Global Interoperability</h3>
+                    <p class="text-gray-600">Dual-coding enables traditional medicine data to be understood by global health systems, supporting international collaboration and research.</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <div class="text-4xl mb-4">📊</div>
+                    <h3 class="text-xl font-semibold mb-2">Advanced Analytics</h3>
+                    <p class="text-gray-600">Structured, standardized data allows for powerful public health analysis, tracking disease prevalence across both traditional and biomedical paradigms.</p>
+                </div>
+                <div class="card p-6 text-center">
+                    <div class="text-4xl mb-4">🧾</div>
+                    <h3 class="text-xl font-semibold mb-2">Streamlined Claims</h3>
+                    <p class="text-gray-600">Standard ICD-11 codes simplify insurance claims processing, making it easier to get coverage for treatments based on traditional medicine diagnoses.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="border-t border-gray-200 bg-gray-50">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-gray-500">
+            <p>&copy; 2025 MedBridge Initiative. A conceptual prototype for healthcare interoperability.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const terminologyData = [
+                { system: 'Ayurveda', namasteCode: 'NAM-AY-001', namasteDisplay: 'Kshaya', icd11TmCode: 'AY-KSY-01', icd11TmDisplay: 'Kshaya disorder pattern', icd11BioCode: '1B20', icd11BioDisplay: 'Pulmonary tuberculosis' },
+                { system: 'Ayurveda', namasteCode: 'NAM-AY-002', namasteDisplay: 'Amavata', icd11TmCode: 'AY-AMV-01', icd11TmDisplay: 'Amavata disorder pattern', icd11BioCode: 'FA20.0', icd11BioDisplay: 'Rheumatoid arthritis' },
+                { system: 'Ayurveda', namasteCode: 'NAM-AY-003', namasteDisplay: 'Prameha', icd11TmCode: 'AY-PRM-01', icd11TmDisplay: 'Prameha disorder pattern', icd11BioCode: '5A14', icd11BioDisplay: 'Diabetes mellitus, type unspecified' },
+                { system: 'Siddha', namasteCode: 'NAM-SI-001', namasteDisplay: 'Vali Azhal Keel Vayu', icd11TmCode: 'SI-VAKV-01', icd11TmDisplay: 'Vali Azhal Keel Vayu pattern', icd11BioCode: 'FA20.0', icd11BioDisplay: 'Rheumatoid arthritis' },
+                { system: 'Siddha', namasteCode: 'NAM-SI-002', namasteDisplay: 'Irumal', icd11TmCode: 'SI-IRM-01', icd11TmDisplay: 'Irumal pattern', icd11BioCode: 'MD31', icd11BioDisplay: 'Cough' },
+                { system: 'Unani', namasteCode: 'NAM-UN-001', namasteDisplay: 'Nazla Harra', icd11TmCode: 'UN-NZH-01', icd11TmDisplay: 'Nazla Harra pattern', icd11BioCode: '1E01', icd11BioDisplay: 'Common cold' },
+                { system: 'Unani', namasteCode: 'NAM-UN-002', namasteDisplay: 'Sudae Muzmin', icd11TmCode: 'UN-SDM-01', icd11TmDisplay: 'Sudae Muzmin pattern', icd11BioCode: '8A80.3', icd11BioDisplay: 'Chronic tension-type headache' },
+            ];
+
+            const systemSelect = document.getElementById('system-select');
+            const searchInput = document.getElementById('diagnosis-search');
+            const searchResults = document.getElementById('search-results');
+            const mappingOutput = document.getElementById('mapping-output');
+            const fhirOutputSection = document.getElementById('fhir-output-section');
+            const fhirJsonOutput = document.getElementById('fhir-json-output');
+            
+            const renderSearchResults = () => {
+                const query = searchInput.value.toLowerCase();
+                const selectedSystem = systemSelect.value;
+                
+                if (query.length < 1) {
+                    searchResults.innerHTML = '';
+                    searchResults.classList.add('hidden');
+                    return;
+                }
+
+                const filteredData = terminologyData.filter(item => {
+                    const systemMatch = selectedSystem === 'All' || item.system === selectedSystem;
+                    const queryMatch = item.namasteDisplay.toLowerCase().includes(query);
+                    return systemMatch && queryMatch;
+                });
+                
+                if (filteredData.length > 0) {
+                    searchResults.innerHTML = filteredData.map(item => `
+                        <div class="p-3 hover:bg-teal-50 cursor-pointer border-b border-gray-100" data-namaste-code="${item.namasteCode}">
+                            <p class="font-medium">${item.namasteDisplay}</p>
+                            <p class="text-sm text-gray-500">${item.system} - ${item.namasteCode}</p>
+                        </div>
+                    `).join('');
+                    searchResults.classList.remove('hidden');
+                } else {
+                    searchResults.innerHTML = '<div class="p-3 text-gray-500">No results found.</div>';
+                    searchResults.classList.remove('hidden');
+                }
+            };
+            
+            const selectDiagnosis = (namasteCode) => {
+                const selectedItem = terminologyData.find(item => item.namasteCode === namasteCode);
+                if (!selectedItem) return;
+
+                searchInput.value = selectedItem.namasteDisplay;
+                searchResults.classList.add('hidden');
+                
+                mappingOutput.innerHTML = `
+                    <div class="space-y-3">
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">NAMASTE Terminology</p>
+                            <p class="text-lg font-semibold text-teal-800">${selectedItem.namasteDisplay} <span class="font-normal text-gray-600">(${selectedItem.namasteCode})</span></p>
+                        </div>
+                        <hr/>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">ICD-11 TM Module 2</p>
+                            <p class="text-base text-gray-800">${selectedItem.icd11TmDisplay} <span class="font-normal">(${selectedItem.icd11TmCode})</span></p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-gray-500">ICD-11 Biomedicine</p>
+                            <p class="text-base text-gray-800">${selectedItem.icd11BioDisplay} <span class="font-normal">(${selectedItem.icd11BioCode})</span></p>
+                        </div>
+                    </div>
+                `;
+                
+                generateFhirResource(selectedItem);
+                fhirOutputSection.classList.remove('hidden');
+            };
+
+            const generateFhirResource = (data) => {
+                const fhirResource = {
+                  "resourceType": "Condition",
+                  "id": "example-dual-coding-1",
+                  "clinicalStatus": {
+                    "coding": [
+                      { "system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active" }
+                    ]
+                  },
+                  "verificationStatus": {
+                    "coding": [
+                      { "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status", "code": "confirmed" }
+                    ]
+                  },
+                  "code": {
+                    "coding": [
+                      {
+                        "system": "urn:namaste:terminology",
+                        "code": data.namasteCode,
+                        "display": data.namasteDisplay
+                      },
+                      {
+                        "system": "http://id.who.int/icd/tm/2",
+                        "code": data.icd11TmCode,
+                        "display": data.icd11TmDisplay
+                      },
+                      {
+                        "system": "http://id.who.int/icd/release/11/mms",
+                        "code": data.icd11BioCode,
+                        "display": data.icd11BioDisplay
+                      }
+                    ],
+                    "text": `${data.namasteDisplay} / ${data.icd11BioDisplay}`
+                  },
+                  "subject": { "reference": "Patient/example" },
+                  "recordedDate": new Date().toISOString()
+                };
+                
+                fhirJsonOutput.textContent = JSON.stringify(fhirResource, null, 2);
+            };
+
+            searchInput.addEventListener('input', renderSearchResults);
+            systemSelect.addEventListener('change', renderSearchResults);
+            
+            searchResults.addEventListener('click', (e) => {
+                const target = e.target.closest('[data-namaste-code]');
+                if (target) {
+                    selectDiagnosis(target.dataset.namasteCode);
+                }
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                    searchResults.classList.add('hidden');
+                }
+            });
+
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
